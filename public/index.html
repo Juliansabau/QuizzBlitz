@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>QuizBlitz — Quiz en direct</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎯</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#faf6f0;--bg2:#f3ede4;--bg3:#e8dfd2;--ink:#1a1613;--ink2:#3d362e;--ink3:#6b6058;--ink4:#9a8f84;--white:#fff;--accent:#e85d3a;--accentSoft:#fde8e2;--green:#2a9d6e;--greenSoft:#e0f5ec;--blue:#3478f6;--blueSoft:#e3effe;--gold:#d4a017;--goldSoft:#fdf3d4;--red:#d43b3b;--redSoft:#fde8e8;--r:12px;--r2:16px;--r3:20px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased}
+.wrap{max-width:680px;margin:0 auto;padding:16px}
+.center{text-align:center}
+.hidden{display:none!important}
+.serif{font-family:'Instrument Serif',serif}
+.mono{font-family:'IBM Plex Mono',monospace}
+
+.hdr{position:sticky;top:0;z-index:50;padding:10px 16px;background:rgba(250,246,240,.9);backdrop-filter:blur(16px);border-bottom:1px solid var(--bg3)}
+.hdr-in{max-width:680px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.hdr-l,.hdr-r{display:flex;align-items:center;gap:7px}
+.logo-dot{width:10px;height:10px;border-radius:50%;background:var(--accent)}
+
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:10px;font-weight:700}
+.b-live{background:var(--greenSoft);color:var(--green)}
+.b-cnt{background:var(--bg2);color:var(--ink3);font-size:11px}
+.b-me{background:var(--accentSoft);color:var(--accent)}
+.b-pts{background:var(--goldSoft);color:#9a7400;font-family:'IBM Plex Mono',monospace}
+.b-q{background:var(--blueSoft);color:var(--blue)}
+.b-w{background:var(--goldSoft);color:#9a7400}
+.b-admin{background:linear-gradient(135deg,#e85d3a,#d04e2e);color:#fff;font-size:10px}
+.b-gm{background:var(--accentSoft);color:var(--accent);border:1px solid rgba(232,93,58,.2)}
+.live-dot{width:5px;height:5px;border-radius:50%;background:var(--green);animation:blink 1s ease infinite}
+
+.tabs{display:flex;gap:3px;padding:3px;background:var(--white);border-radius:10px;border:1px solid var(--bg3);margin:12px 16px 0;max-width:680px;margin-left:auto;margin-right:auto}
+.tab{flex:1;padding:8px 12px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:600;color:var(--ink4);background:transparent;border:none;font-family:'DM Sans',sans-serif;transition:.15s}
+.tab.on{color:#fff;background:var(--accent)}
+.tab:hover:not(.on){background:var(--bg2)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 22px;border:none;border-radius:var(--r);font-family:'DM Sans',sans-serif;font-weight:700;font-size:13px;cursor:pointer;transition:.15s}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn-p{background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(232,93,58,.2)}
+.btn-p:hover:not(:disabled){background:#d04e2e}
+.btn-s{background:var(--white);color:var(--ink2);border:1.5px solid var(--bg3)}
+.btn-s:hover{background:var(--bg)}
+.btn-g{background:transparent;color:var(--ink4);font-size:11px;padding:7px 12px}
+.btn-v{padding:5px 12px;border-radius:7px;background:var(--green);color:#fff;font-size:11px;font-weight:700}
+.btn-v:hover{background:#248a5f}
+.btn-xl{padding:16px 32px;font-size:15px;border-radius:var(--r2)}
+
+.inp{width:100%;padding:13px 16px;background:var(--white);border:1.5px solid var(--bg3);border-radius:var(--r);font-family:'DM Sans',sans-serif;font-size:14px;color:var(--ink);outline:none;box-sizing:border-box}
+.inp:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(232,93,58,.1)}
+select.inp{cursor:pointer;appearance:auto;padding:11px 14px}
+
+.card{background:var(--white);border:1px solid var(--bg3);border-radius:var(--r3);padding:16px;box-shadow:0 2px 16px rgba(0,0,0,.04)}
+
+.p-bar{padding:10px 14px;border-radius:var(--r);background:var(--white);border:1px solid var(--bg3);margin-bottom:12px}
+.p-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.p-chip{padding:3px 9px;border-radius:7px;background:var(--bg2);border:1px solid var(--bg3);font-size:11px;font-weight:600;color:var(--ink2);display:inline-flex;align-items:center;gap:4px}
+.p-chip.me{background:var(--accentSoft);border-color:rgba(232,93,58,.25);color:var(--accent)}
+.p-chip.gm{background:linear-gradient(135deg,#fde8e2,#fdf3d4);border-color:rgba(232,93,58,.3)}
+.p-chip .sc{font-family:'IBM Plex Mono',monospace;font-size:9px;opacity:.6}
+
+.drop{border:2px dashed var(--bg3);border-radius:var(--r2);padding:24px 16px;text-align:center;cursor:pointer;transition:.2s;background:var(--bg)}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accentSoft)}
+
+.img-box{border-radius:var(--r);overflow:hidden;border:1px solid var(--bg3);background:var(--bg2)}
+.img-box img{width:100%;height:auto;display:block;max-height:50vh;object-fit:contain}
+
+.ans-row{display:flex;align-items:center;gap:7px;padding:8px 12px;border-radius:9px;background:var(--bg);border:1px solid var(--bg3);font-size:12px}
+.ans-name{font-weight:700;color:var(--accent);min-width:55px;font-size:11px}
+
+.win-banner{margin-top:12px;padding:18px;border-radius:var(--r2);background:linear-gradient(135deg,var(--goldSoft),#fff8e0);border:2px solid var(--gold);text-align:center;animation:scaleUp .3s ease}
+
+.lb-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px}
+.lb-row.me{background:var(--accentSoft);border:1px solid rgba(232,93,58,.15)}
+.lb-rank{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;font-family:'IBM Plex Mono',monospace}
+.lb-name{flex:1;font-weight:600;font-size:13px}
+.lb-score{font-family:'IBM Plex Mono',monospace;font-weight:600;color:var(--accent);font-size:13px}
+
+.sec{font-size:10px;font-weight:700;color:var(--ink4);text-transform:uppercase;letter-spacing:.06em;margin-bottom:7px;padding-bottom:5px;border-bottom:1px solid var(--bg3)}
+
+.join-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse 80% 50% at 50% 0%,rgba(232,93,58,.06),transparent),var(--bg)}
+.help{padding:14px 16px;border-radius:var(--r);background:var(--blueSoft);border:1px solid rgba(52,120,246,.12);font-size:12px;color:var(--blue);line-height:1.6;text-align:left}
+
+.toast-box{position:fixed;top:14px;right:14px;z-index:999;display:flex;flex-direction:column;gap:8px;max-width:300px}
+.toast{padding:10px 16px;border-radius:10px;font-size:12px;font-weight:600;animation:fadeSlide .25s ease;border:1px solid}
+.t-ok{background:var(--greenSoft);border-color:#b2e5cc;color:var(--green)}
+.t-err{background:var(--redSoft);border-color:#f5c4c4;color:var(--red)}
+.t-info{background:var(--blueSoft);border-color:#b8d4f9;color:var(--blue)}
+
+.confetti{position:fixed;pointer-events:none;z-index:200;animation:confFall 2.5s ease forwards}
+
+/* Points selector */
+.pts-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;justify-content:center}
+.pts-btn{padding:8px 16px;border-radius:9px;border:1.5px solid var(--bg3);background:var(--white);font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:13px;cursor:pointer;color:var(--ink2);transition:.15s}
+.pts-btn:hover{border-color:var(--accent);background:var(--accentSoft)}
+.pts-btn.sel{border-color:var(--accent);background:var(--accent);color:#fff}
+
+/* Admin box */
+.admin-box{padding:10px 14px;border-radius:var(--r);background:linear-gradient(135deg,var(--accentSoft),var(--goldSoft));border:1px solid rgba(232,93,58,.2);margin-bottom:12px;font-size:12px;color:var(--ink2);display:flex;align-items:center;gap:8px}
+
+.conn-status{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:100;padding:6px 14px;border-radius:999px;font-size:11px;font-weight:600;animation:fadeSlide .3s ease}
+.conn-ok{background:var(--greenSoft);color:var(--green)}
+.conn-off{background:var(--redSoft);color:var(--red)}
+
+@keyframes fadeSlide{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes scaleUp{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@keyframes blink{50%{opacity:.3}}
+@keyframes confFall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(100vh) rotate(900deg)}}
+@media(max-width:500px){.hdr{padding:8px 12px}.tabs{margin-left:12px;margin-right:12px}.wrap{padding:12px}}
+</style>
+</head>
+<body>
+<div class="toast-box" id="toasts"></div>
+<div id="app"></div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const app=$('#app');
+let socket, me=null, state=null, imageData=null, currentTab='play';
+let selectedPoints = 1;
+let amAdmin = false;
+
+function toast(msg,type='info'){
+  const el=document.createElement('div');
+  el.className=`toast t-${type}`;el.textContent=msg;
+  $('#toasts').appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';setTimeout(()=>el.remove(),300)},3000);
+}
+
+function spawnConfetti(){
+  const cs=['#e85d3a','#2a9d6e','#d4a017','#3478f6','#f06292','#7c4dff'];
+  for(let i=0;i<30;i++){
+    const el=document.createElement('div');el.className='confetti';
+    el.style.cssText=`left:${Math.random()*100}vw;top:-10px;width:${6+Math.random()*8}px;height:${5+Math.random()*6}px;background:${cs[i%6]};border-radius:${Math.random()>.5?'50%':'2px'};animation-delay:${Math.random()*.5}s;animation-duration:${2+Math.random()*1.5}s`;
+    document.body.appendChild(el);setTimeout(()=>el.remove(),4000);
+  }
+}
+
+function connect(){
+  socket=io({reconnection:true,reconnectionDelay:1000});
+  socket.on('connect',()=>{
+    removeConn();
+    if(me)socket.emit('join',me.name,r=>{if(r.ok)me.id=r.id||socket.id});
+  });
+  socket.on('disconnect',()=>showConn(false));
+  socket.on('state',s=>{state=s;amAdmin=s.isAdmin;render()});
+  socket.on('image',img=>{imageData=img;render()});
+  socket.on('kicked',()=>{me=null;sessionStorage.removeItem('qb_name');imageData=null;state=null;render()});
+  socket.on('toast',t=>toast(t.msg,t.type));
+}
+
+function showConn(ok){
+  let el=$('#conn-status');
+  if(!el){el=document.createElement('div');el.id='conn-status';document.body.appendChild(el)}
+  el.className=`conn-status ${ok?'conn-ok':'conn-off'}`;
+  el.textContent=ok?'✓ Reconnecté':'⚠ Connexion perdue...';
+  if(ok)setTimeout(()=>el.remove(),2000);
+}
+function removeConn(){const el=$('#conn-status');if(el)el.remove()}
+
+function doJoin(){
+  const inp=$('#name-input');if(!inp)return;
+  const name=inp.value.trim();
+  if(!name){toast('Entrez un pseudo','err');return}
+  socket.emit('join',name,r=>{
+    if(r.error){toast(r.error,'err');return}
+    me={id:r.id||socket.id,name};
+    sessionStorage.setItem('qb_name',name);
+    toast(`Bienvenue ${name} !`,'ok');render();
+  });
+}
+
+function handleFile(file){
+  if(!file||!file.type.startsWith('image/')){toast('Format non supporté','err');return}
+  toast('Compression...','info');
+  const img=new Image(),url=URL.createObjectURL(file);
+  img.onload=()=>{
+    URL.revokeObjectURL(url);
+    let w=img.width,h=img.height;
+    if(w>800){h=Math.round(h*800/w);w=800}
+    if(h>600){w=Math.round(w*600/h);h=600}
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    c.getContext('2d').drawImage(img,0,0,w,h);
+    let data=c.toDataURL('image/jpeg',0.5);
+    if(data.length>4e6){c.width=Math.round(w*.5);c.height=Math.round(h*.5);c.getContext('2d').drawImage(img,0,0,c.width,c.height);data=c.toDataURL('image/jpeg',0.35)}
+    socket.emit('newQuestion',{image:data,points:selectedPoints});
+  };
+  img.src=url;
+}
+
+function submitAnswer(){
+  const inp=$('#ans-input');
+  if(!inp||!inp.value.trim())return;
+  socket.emit('answer',inp.value.trim());
+  inp.value='';toast('Envoyé !','ok');inp.focus();
+}
+
+function validate(pid,name,text){
+  socket.emit('validate',{pid,name,text});
+}
+
+function selectPts(pts){
+  selectedPoints=pts;
+  document.querySelectorAll('.pts-btn').forEach(b=>{
+    b.classList.toggle('sel',parseInt(b.dataset.pts)===pts);
+  });
+}
+
+function esc(s){
+  if(!s)return'';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// ═══════ RENDER ═══════
+
+function render(){
+  if(!me){renderJoin();return}
+  renderGame();
+}
+
+function renderJoin(){
+  const saved=sessionStorage.getItem('qb_name')||'';
+  app.innerHTML=`
+    <div class="join-wrap">
+      <div style="width:100%;max-width:400px;text-align:center;animation:fadeSlide .3s ease">
+        <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:24px">
+          <div class="logo-dot"></div>
+          <span class="serif" style="font-size:22px">QuizBlitz</span>
+        </div>
+        <h1 class="serif" style="font-size:32px;font-weight:400;margin-bottom:4px">Rejoindre le quiz</h1>
+        <p style="color:var(--ink3);font-size:14px;margin-bottom:24px">Entrez un pseudo pour jouer</p>
+        <div style="margin-bottom:6px;text-align:left">
+          <span style="font-size:10px;font-weight:700;color:var(--ink4);text-transform:uppercase;letter-spacing:.06em">Votre pseudo</span>
+        </div>
+        <input class="inp" id="name-input" type="text" placeholder="ex: Marie, Tom, Équipe A..." maxlength="20" value="${saved}" autofocus>
+        <button class="btn btn-p btn-xl" style="width:100%;margin-top:12px" onclick="doJoin()">Rejoindre →</button>
+        <div class="help" style="margin-top:20px">
+          <strong>Comment ça marche ?</strong><br>
+          1. Entrez un pseudo<br>
+          2. Le <strong>Game Master</strong> dépose une image de question et choisit les points<br>
+          3. Tout le monde voit l'image et répond<br>
+          4. Le Game Master valide la bonne réponse<br><br>
+          <strong>💡</strong> La première personne à déposer une question devient Game Master.
+        </div>
+      </div>
+    </div>`;
+  const inp=$('#name-input');
+  if(inp)inp.addEventListener('keydown',e=>{if(e.key==='Enter')doJoin()});
+}
+
+function renderGame(){
+  if(!state)return;
+  const{game:g,players:pl,answers:ans}=state;
+  const sorted=[...pl].sort((a,b)=>(b.score||0)-(a.score||0));
+  const myScore=pl.find(p=>p.id===me.id)?.score||0;
+  const isLive=g.status==='live';
+  const isRevealed=g.status==='revealed';
+  const hasQ=(isLive||isRevealed)&&!!imageData;
+  const adminName=pl.find(p=>p.id===g.adminId)?.name;
+  const noAdmin=!g.adminId;
+
+  app.innerHTML=`
+    <div class="hdr"><div class="hdr-in">
+      <div class="hdr-l">
+        <div class="logo-dot"></div>
+        <span style="font-family:'Instrument Serif',serif;font-size:17px">QuizBlitz</span>
+        ${isLive?'<span class="badge b-live"><span class="live-dot"></span> LIVE</span>':''}
+        <span class="badge b-cnt">👥 ${pl.length}</span>
+      </div>
+      <div class="hdr-r">
+        ${amAdmin?'<span class="badge b-admin">👑 Game Master</span>':''}
+        <span class="badge b-me">${me.name}</span>
+        <span class="badge b-pts">${myScore} pts</span>
+      </div>
+    </div></div>
+
+    <div class="tabs">
+      <button class="tab ${currentTab==='play'?'on':''}" onclick="currentTab='play';render()">🎮 Quiz</button>
+      <button class="tab ${currentTab==='scores'?'on':''}" onclick="currentTab='scores';render()">🏆 Scores (${pl.length})</button>
+    </div>
+
+    <div class="wrap">
+    ${currentTab==='play'?`
+      <div style="animation:fadeSlide .3s ease">
+        
+        ${adminName && !amAdmin?`
+          <div class="admin-box">
+            👑 <strong>${esc(adminName)}</strong> est le Game Master de cette session
+          </div>
+        `:''}
+
+        ${noAdmin?`
+          <div class="admin-box" style="justify-content:space-between">
+            <span>👑 Aucun Game Master — </span>
+            <button class="btn btn-p" style="padding:7px 14px;font-size:11px" onclick="socket.emit('claimAdmin');toast('Vous êtes Game Master !','ok')">Devenir Game Master</button>
+          </div>
+        `:''}
+
+        ${pl.length>0?`
+          <div class="p-bar">
+            <span style="font-size:12px;color:var(--ink3);font-weight:600">Joueurs connectés :</span>
+            <div class="p-chips">
+              ${sorted.map(p=>`
+                <span class="p-chip ${p.id===me.id?'me':''} ${p.id===g.adminId?'gm':''}">
+                  ${p.id===g.adminId?'👑 ':''}${esc(p.name)} <span class="sc">${p.score||0}</span>
+                </span>
+              `).join('')}
+            </div>
+          </div>
+        `:''}
+
+        <!-- Drop zone (visible to admin or if no admin) -->
+        ${amAdmin||noAdmin?`
+          <div class="drop" id="drop-zone" onclick="document.getElementById('file-inp').click()">
+            <input type="file" id="file-inp" accept="image/*" style="display:none"
+                   onchange="if(this.files[0])handleFile(this.files[0]);this.value=''">
+            <div style="font-size:26px;margin-bottom:2px">📷</div>
+            <div style="font-weight:700;font-size:13px">${hasQ?'Déposer une nouvelle question':'Déposer une image de question'}</div>
+            <div style="color:var(--ink4);font-size:11px;margin-top:2px">Cliquez ou glissez une image</div>
+          </div>
+
+          <!-- Points selector -->
+          <div style="margin-top:10px;text-align:center">
+            <span style="font-size:11px;font-weight:600;color:var(--ink4)">Points pour la prochaine question :</span>
+            <div class="pts-row">
+              ${[1,2,3,4,5].map(p=>`
+                <button class="pts-btn ${selectedPoints===p?'sel':''}" data-pts="${p}" onclick="selectPts(${p})">${p} pt${p>1?'s':''}</button>
+              `).join('')}
+            </div>
+          </div>
+        `:''}
+
+        ${hasQ?`
+          <div style="margin-top:14px;animation:scaleUp .3s ease">
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px">
+                <span class="badge b-q">Question ${g.questionNum}</span>
+                <span class="badge b-pts" style="font-size:11px">${g.points} pts</span>
+                ${isRevealed&&g.winner?`<span class="badge b-w">🏆 ${esc(g.winner)}</span>`:''}
+              </div>
+              <div class="img-box">
+                <img src="${imageData}" alt="Question">
+              </div>
+            </div>
+
+            ${isLive?`
+              <div style="display:flex;gap:8px;margin-top:12px">
+                <input class="inp" id="ans-input" placeholder="Votre réponse..." autofocus
+                       onkeydown="if(event.key==='Enter')submitAnswer()">
+                <button class="btn btn-p" style="white-space:nowrap" onclick="submitAnswer()">Envoyer</button>
+              </div>
+            `:''}
+
+            ${isRevealed&&g.winner?`
+              <div class="win-banner">
+                <div style="font-size:30px">🎉</div>
+                <div style="font-weight:800;font-size:17px;margin-top:4px">${esc(g.winner)} a trouvé !</div>
+                ${g.winnerAnswer?`<div style="color:var(--ink3);font-style:italic;margin-top:2px;font-size:13px">« ${esc(g.winnerAnswer)} »</div>`:''}
+                <div style="margin-top:4px;font-size:13px;color:var(--gold);font-weight:700">+${g.points} points</div>
+              </div>
+            `:''}
+
+            ${ans.length>0?`
+              <div style="margin-top:14px">
+                <div class="sec">Réponses (${ans.length})</div>
+                <div style="display:flex;flex-direction:column;gap:4px">
+                  ${ans.map(a=>`
+                    <div class="ans-row">
+                      <span class="ans-name">${esc(a.name)}</span>
+                      <span style="flex:1;color:var(--ink2);font-size:13px">${esc(a.text)}</span>
+                      ${isLive && amAdmin?`
+                        <button class="btn btn-v" onclick="validate('${a.pid}','${esc(a.name)}','${esc(a.text)}')">✓ Correct</button>
+                      `:''}
+                      ${isRevealed&&a.text===g.winnerAnswer&&a.name===g.winner?'<span style="color:var(--green);font-weight:700;font-size:11px">✓</span>':''}
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `:''}
+
+            ${amAdmin?`
+              <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+                <button class="btn btn-s" onclick="socket.emit('clear')">🗑️ Effacer la question</button>
+                <button class="btn btn-g" onclick="if(confirm('Réinitialiser tout ? Scores remis à 0.'))socket.emit('reset')">🔄 Tout réinitialiser</button>
+              </div>
+            `:''}
+          </div>
+        `:!amAdmin&&!noAdmin?`
+          <div class="center" style="padding:50px 20px">
+            <div style="font-size:42px;margin-bottom:8px">⏳</div>
+            <h2 class="serif" style="font-weight:400;font-size:24px">En attente d'une question</h2>
+            <p style="color:var(--ink4);max-width:340px;margin:8px auto 0;font-size:13px">
+              Le Game Master va bientôt poser une question.
+            </p>
+          </div>
+        `:`
+          <div class="center" style="padding:50px 20px">
+            <div style="font-size:42px;margin-bottom:8px">🎯</div>
+            <h2 class="serif" style="font-weight:400;font-size:24px">En attente d'une question</h2>
+            <p style="color:var(--ink4);max-width:340px;margin:8px auto 0;font-size:13px">
+              Déposez une image ci-dessus pour lancer la première question.
+            </p>
+            ${amAdmin?`<button class="btn btn-g" style="margin-top:18px" onclick="if(confirm('Réinitialiser ?'))socket.emit('reset')">🔄 Réinitialiser</button>`:''}
+          </div>
+        `}
+      </div>
+    `:`
+      <div style="animation:fadeSlide .3s ease">
+        <div class="card" style="padding:22px">
+          <h2 class="serif center" style="font-weight:400;font-size:24px;margin-bottom:16px">🏆 Classement</h2>
+          ${sorted.length===0?'<p class="center" style="color:var(--ink4);padding:20px;font-size:13px">Aucun joueur</p>':`
+            <div style="display:flex;flex-direction:column;gap:2px">
+              ${sorted.map((p,i)=>{
+                const medal=['🥇','🥈','🥉'][i]||'';
+                const bg=i===0?'linear-gradient(135deg,#ffd700,#f0c000)':i===1?'linear-gradient(135deg,#e0e0e0,#c0c0c0)':i===2?'linear-gradient(135deg,#e8b87a,#cd7f32)':'var(--bg2)';
+                const rc=i<=1?'var(--ink2)':i===2?'#fff':'var(--ink4)';
+                const isMe=p.id===me.id;
+                const isGm=p.id===g.adminId;
+                return`
+                  <div class="lb-row ${isMe?'me':''}">
+                    <div class="lb-rank" style="background:${bg};color:${rc}">${i+1}</div>
+                    <div class="lb-name">${medal} ${isGm?'👑 ':''}${esc(p.name)}${isMe?' <span style="color:var(--accent);font-size:10px">(vous)</span>':''}</div>
+                    <div class="lb-score">${p.score||0} pts</div>
+                  </div>`;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      </div>
+    `}
+    </div>`;
+
+  setupDrop();
+  if(isLive){const a=$('#ans-input');if(a)a.focus()}
+  if(isRevealed&&g.winner&&app.dataset.confettied!=g.questionNum){
+    app.dataset.confettied=g.questionNum;spawnConfetti();
+  }
+  if(!isRevealed)delete app.dataset.confettied;
+}
+
+function setupDrop(){
+  const z=$('#drop-zone');if(!z)return;
+  z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('over')});
+  z.addEventListener('dragleave',()=>z.classList.remove('over'));
+  z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('over');if(e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0])});
+}
+
+connect();render();
+</script>
+</body>
+</html>
